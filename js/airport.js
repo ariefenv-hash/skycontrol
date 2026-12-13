@@ -18,7 +18,8 @@
     this.beacon = Math.random() * Math.PI * 2;
   }
   Airport.prototype.resize = function (W, H, S) {
-    var m = 78 * S;
+    /* 边距与岛屿外接半径同源：整岛（含浅滩环）必须留在视口内 */
+    var m = Math.max(78 * S, WorldUtil.islandRadius(S) + 10 * S);
     this.x = Math.min(Math.max(this.fx * W, m), W - m);
     this.y = Math.min(Math.max(this.fy * H, m), H - m);
     this.r = 34 * S;

@@ -31,6 +31,7 @@
   var hudEl = $('hud'), scoreEl = $('score'), bestLineEl = $('best-line'),
     heartsEl = $('hearts'), comboEl = $('combo'), toastsEl = $('toasts'),
     weatherChip = $('weather-chip'), milestoneChip = $('milestone-chip'),
+    broadcastEl = $('broadcast'), bcGlyph = $('bc-glyph'), bcText = $('bc-text'), reportEl = $('report'),
     overlayEl = $('overlay'),
     ovMenu = $('ov-menu'), ovPause = $('ov-pause'), ovOver = $('ov-over');
 
@@ -103,9 +104,11 @@
     overlayEl.classList.toggle('hidden', game.state === 'playing');
     hudEl.classList.toggle('hidden', game.state === 'menu');
     if (game.state === 'over') {
+      broadcastEl.classList.remove('show');
       $('over-score').textContent = game.score;
       $('over-best').textContent = game.best;
       $('new-record').classList.toggle('hidden', !game.newRecord);
+      renderReport();
     }
     if (game.state === 'menu') {
       $('menu-best').textContent = '历史最佳：' + game.best + ' 次降落';
@@ -126,6 +129,34 @@
     }, 2100);
   }
   game.onToast = toast;
+
+  /* ===== 塔台广播条：事件/里程碑用一条广播带呈现，不堆叠 toast ===== */
+  var bcTimer = null;
+  function broadcast(item) {
+    bcGlyph.textContent = item.glyph || '◆';
+    bcText.textContent = item.text;
+    broadcastEl.className = 'bc-' + (item.tone || 'neutral');
+    void broadcastEl.offsetWidth;
+    broadcastEl.classList.add('show');
+    clearTimeout(bcTimer);
+    bcTimer = setTimeout(function () { broadcastEl.classList.remove('show'); }, 3200);
+  }
+  game.onBroadcast = broadcast;
+
+  /* ===== 执勤报告：一局的努力只在结算一次性给个总账 ===== */
+  function renderReport() {
+    var r = game.report;
+    if (!r) { reportEl.innerHTML = ''; return; }
+    function row(k, v) { return '<span class="rp-k">' + k + '</span><b class="rp-v">' + v + '</b>'; }
+    reportEl.innerHTML = '<div class="rp-grid">' +
+      row('最高连降', '×' + r.bestCombo) + row('惊险规避', r.dodges) +
+      row('经历天气', r.weather.length ? r.weather.join(' / ') : '晴朗') +
+      row('空域事件', r.events.length ? r.events.join(' / ') : '无') +
+      row('里程碑', r.milestones.length ? r.milestones.join(' / ') : '未达成') +
+      row('成就', r.achievements.length + ' 枚') + '</div>' +
+      '<div class="rp-seed">种子 ' + (r.seed >>> 0).toString(16).toUpperCase().slice(-6) +
+      ' · 本局降落 ' + r.landings + ' 架 · 撞机 ' + r.crashes + ' 次</div>';
+  }
 
   /* ===== 指针输入（划线） ===== */
   var drawing = false;
@@ -265,5 +296,6 @@
   requestAnimationFrame(frame);
   /* 开发者句柄：所有依赖已初始化后再挂载 */
   window.Sky = { startDaily: startDaily, resumeRun: resumeRun, copyCode: copyCode,
-    startNew: startNew, togglePause: togglePause, indicator: indicator, renderer: renderer };
+    startNew: startNew, togglePause: togglePause, indicator: indicator, renderer: renderer,
+    broadcast: broadcast, renderReport: renderReport, toast: toast };
 })();

@@ -271,3 +271,37 @@ body {
   .ghost-btn, .menu-links .ghost-btn { padding: 8px 0; font-size: 12px; }
   .best-line { margin-top: 8px; }
 }
+
+/* ============================================================
+ * 体验层：塔台广播条 / 执勤报告 / 值守守则
+ * ============================================================ */
+#broadcast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 14px);
+  z-index: 45; display: flex; align-items: center; gap: 10px;
+  max-width: min(520px, calc(100vw - 28px)); padding: 10px 18px;
+  border-radius: 14px; background: rgba(10,36,62,0.92); color: #fff;
+  font-size: 13px; font-weight: 600; letter-spacing: .3px;
+  box-shadow: 0 8px 24px rgba(4,20,40,0.4);
+  opacity: 0; pointer-events: none;
+  transition: opacity .28s cubic-bezier(0.05,0.7,0.1,1), transform .28s cubic-bezier(0.05,0.7,0.1,1);
+}
+#broadcast.show { opacity: 1; transform: translate(-50%, 0); }
+#broadcast.hidden { display: none; }
+#bc-glyph { font-size: 18px; line-height: 1; flex: none; color: #ffd23e; }
+.bc-peak #bc-glyph { color: #ff8a6a; }
+.bc-calm #bc-glyph { color: #8ee6b0; }
+.bc-peak { border-left: 4px solid #ff8a6a; }
+.bc-calm { border-left: 4px solid #8ee6b0; }
+.bc-neutral { border-left: 4px solid #ffd23e; }
+.report { text-align: left; margin: 0 0 14px; }
+.rp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+  padding: 12px; border-radius: 14px; background: rgba(43,134,200,0.08); }
+.rp-k { display: block; font-size: 10px; color: #7e9ab5; font-weight: 700; letter-spacing: 1px; }
+.rp-v { display: block; font-size: 12px; color: #143a5c; font-weight: 700;
+  line-height: 1.45; word-break: break-all; }
+.rp-seed { margin-top: 8px; font-size: 11px; color: #7e9ab5; text-align: center; }
+@media (max-width: 480px) {
+  #broadcast { bottom: 12px; font-size: 12px; padding: 9px 14px; }
+  .rp-grid { padding: 10px; gap: 5px 8px; }
+  .rp-v { font-size: 11px; }
+}

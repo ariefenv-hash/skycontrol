@@ -36,6 +36,7 @@
 
 <div id="combo" class="hidden">连降 ×2</div>
 <div id="toasts"></div>
+<div id="broadcast" class="hidden" role="status"><span id="bc-glyph"></span><span id="bc-text"></span></div>
 
 <!-- 弹层 -->
 <div id="overlay">
@@ -51,6 +52,7 @@
       <div class="how-item"><span class="how-num">3</span><span><b>别让任何两架飞机相撞</b>，靠近会亮红灯</span></div>
       <div class="how-item"><span class="how-num">4</span><span>分数越高航班越密集，还会解锁<b>新机型与新机场</b></span></div>
       <div class="how-item"><span class="how-num">5</span><span>选中航班按 <b>H / E / X</b> 盘旋、加速、撤销；<b>?</b> 打开塔台手册</span></div>
+      <div class="how-item"><span class="how-num">6</span><span>留意底部<b>塔台广播</b>：进港高峰、静默窗口与优先通道会改变节奏</span></div>
     </div>
     <button class="big-btn" id="btn-start">开始执勤</button>
     <div class="menu-links">
@@ -75,6 +77,7 @@
       <div class="result-item"><span class="result-num" id="over-best">0</span><span class="result-label">历史最佳</span></div>
     </div>
     <div class="new-record hidden" id="new-record">新纪录！</div>
+    <div class="report" id="report"></div>
     <button class="big-btn" id="btn-restart-2">再度执勤</button>
     <button class="ghost-btn" id="btn-menu">返回主菜单</button>
   </div>
@@ -86,6 +89,7 @@
 <script src="js/save.js"></script>
 <script src="js/shapes.js"></script>
 <script src="js/edge.js"></script>
+<script src="js/world.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/particles.js"></script>
 <script src="js/airport.js"></script>

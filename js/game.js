@@ -49,7 +49,19 @@
     this.milestones = {};
     this.predictT = 0;
     this.runFlags = 0;
-    this.session = { landings: 0, crashes: 0, dodges: 0, bestCombo: 0, priority: 0 };
+    this.session = { landings: 0, crashes: 0, dodges: 0, bestCombo: 0, priority: 0,
+      events: [], weatherSeen: [], milestones: [] };
+    /* —— 体验层：空域事件 / 强度曲线 / 首航引导 / 执勤报告 —— */
+    this.rEvent = this.rng.fork('event');
+    this.activeEvent = null;
+    this.eventTimer = 0;
+    this.eventLandings = 0;
+    this.lastTone = 'calm';
+    this.clearanceT = 0;
+    this.beaconT = 0;
+    this.guide = 0;
+    this.onBroadcast = null;   // 由 main.js 注入
+    this.report = null;
   }
 
   Game.prototype.resize = function (W, H) {
@@ -95,7 +107,12 @@
     this.milestones = {};
     this.predictT = 0;
     this.runFlags = 0;
-    this.session = { landings: 0, crashes: 0, dodges: 0, bestCombo: 0, priority: 0 };
+    this.session = { landings: 0, crashes: 0, dodges: 0, bestCombo: 0, priority: 0,
+      events: [], weatherSeen: [], milestones: [] };
+    this.rEvent = this.rng.fork('event');
+    this.activeEvent = null; this.eventTimer = 0; this.eventLandings = 0;
+    this.lastTone = 'calm'; this.clearanceT = 0; this.beaconT = 0;
+    this.guide = 3; this.report = null;
     this.airports.forEach(function (a) {
       a.unlocked = a.unlockAt === 0;
       a.popT = 1;
@@ -105,7 +122,8 @@
   };
 
   Game.prototype.spawnInterval = function () {
-    var mul = this.weather.spawnMul * (this.nightFactor() > 0.5 ? 0.96 : 1);
+    var mul = this.weather.spawnMul * (this.nightFactor() > 0.5 ? 0.96 : 1) *
+      (this.activeEvent ? this.activeEvent.spawnMul : 1);
     return Math.max(CFG.SPAWN_MIN, CFG.SPAWN_START - this.score * CFG.SPAWN_STEP) / 1000 * mul;
   };
   Game.prototype.maxPlanes = function () {
@@ -124,6 +142,12 @@
     fx.update(dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.warnCd -= dt;
+    if (this.clearanceT > 0) this.clearanceT = Math.max(0, this.clearanceT - dt);
+    if (this.beaconT > 0) this.beaconT = Math.max(0, this.beaconT - dt);
+    if (this.activeEvent && this.activeEvent.duration > 0) {
+      this.eventTimer -= dt;
+      if (this.eventTimer <= 0) this.endEvent();
+    }
     var self = this;
     this.airports.forEach(function (a) {
       a.update(dt);
@@ -282,6 +306,7 @@
   Game.prototype.rollWeather = function () {
     var w = this.rWeather.pick(SPECS.WEATHER);
     this.weather = w;
+    if (this.session.weatherSeen.indexOf(w.name) === -1) this.session.weatherSeen.push(w.name);
     this.storm = null;
     if (w.storm) {
       this.storm = {
@@ -294,7 +319,47 @@
     SFX.unlock();
   };
 
-  Game.prototype.spawnPlane = function (ambient) {
+  /* ===== 空域事件：波峰之后优先给波谷，避免持续加压的疲劳曲线 ===== */
+  Game.prototype.pickEvent = function () {
+    var pool = SPECS.EVENTS;
+    var e = this.rEvent.pick(pool);
+    if (this.lastTone === 'peak' && e.tone === 'peak' && this.rEvent.chance(0.72)) {
+      var calm = pool.filter(function (x) { return x.tone === 'calm'; });
+      e = this.rEvent.pick(calm);
+    }
+    return e;
+  };
+  Game.prototype.rollEvent = function () {
+    if (this.activeEvent && this.activeEvent.duration > 0) this.endEvent();
+    var e = this.pickEvent();
+    this.activeEvent = e;
+    this.eventTimer = e.duration;
+    this.lastTone = e.tone;
+    this.session.events.push(e.name);
+    if (this.onBroadcast) this.onBroadcast({ glyph: e.glyph, tone: e.tone, text: e.broadcast });
+    SFX.unlock();
+    /* 即时型事件 */
+    if (e.id === 'priority') this.spawnPlane(false, SPECS.aircraft('priority'));
+    else if (e.id === 'convoy') { this.spawnPlane(false); this.spawnPlane(false); }
+    else if (e.id === 'squall') {
+      this.weather = SPECS.weather('crosswind');
+      this.storm = null;
+    } else if (e.id === 'nightShift') {
+      this.cycleT = (this.cycleT + 0.22) % 1;
+    } else if (e.id === 'clearance') this.clearanceT = e.duration;
+    else if (e.id === 'beacon') this.beaconT = e.duration;
+  };
+  Game.prototype.endEvent = function () {
+    var e = this.activeEvent;
+    this.activeEvent = null;
+    this.eventTimer = 0;
+    if (e && e.id === 'squall') {
+      /* 阵风结束回到种子决定的天气，不硬留侧风 */
+      this.rollWeather();
+    }
+  };
+
+  Game.prototype.spawnPlane = function (ambient, forceSpec) {
     if (this.planes.length >= this.maxPlanes()) return;
     var active = this.airports.filter(function (a) { return a.unlocked; });
     if (!active.length) return;
@@ -319,7 +384,7 @@
     var tx = W * (0.3 + R.next() * 0.4);
     var ty = H * (0.3 + R.next() * 0.4);
     var heading = Math.atan2(ty - y, tx - x) + (R.next() - 0.5) * 0.7;
-    var spec = ambient ? SPECS.AIRCRAFT[0] : this.pickAircraft();
+    var spec = forceSpec || (ambient ? SPECS.AIRCRAFT[0] : this.pickAircraft());
     this.planes.push(new Plane(this, x, y, heading, ap.color, spec));
   };
 
@@ -408,6 +473,7 @@
     this.score += pts;
     this.landings += 1;
     this.session.landings += 1;
+    if (this.guide > 0) this.guide -= 1;
     this.combo = this.comboTimer > 0 ? this.combo + 1 : 1;
     this.comboTimer = CFG.COMBO_WINDOW;
     this.session.bestCombo = Math.max(this.session.bestCombo, this.combo);
@@ -450,12 +516,15 @@
     SPECS.MILESTONES.forEach(function (m) {
       if (self.score >= m.at && !self.milestones[m.at]) {
         self.milestones[m.at] = 1;
-        if (self.onToast) self.onToast(m.title + ' · ' + m.text);
+        self.session.milestones.push(m.title);
+        if (self.onBroadcast) self.onBroadcast({ glyph: '✧', tone: 'calm', text: m.title + ' · ' + m.text });
         SFX.unlock();
       }
     });
-    // 天气轮换
+    // 天气轮换 / 空域事件（每 6 次降落一次，波峰波谷交替）
     if (this.landings % CFG.WEATHER_EVERY === 0) this.rollWeather();
+    this.eventLandings += 1;
+    if (this.eventLandings % SPECS.EVENT_EVERY === 0) this.rollEvent();
     if (this.score > this.best) {
       this.best = this.score;
       lsSet(CFG.BEST_KEY, String(this.best));
@@ -515,6 +584,16 @@
     SFX.over();
     lsSet(CFG.BEST_KEY, String(this.best));
     Save.clearRun();
+    /* 执勤报告：一局的努力只在结算一次性给个看得见的总账 */
+    var st = Save.stats();
+    this.report = {
+      score: this.score, best: this.best, newRecord: this.newRecord,
+      landings: this.session.landings, crashes: this.session.crashes,
+      bestCombo: this.session.bestCombo, dodges: this.session.dodges,
+      events: this.session.events.slice(), weather: this.session.weatherSeen.slice(),
+      milestones: this.session.milestones.slice(), achievements: st.achievements.slice(),
+      seed: this.seed
+    };
   };
 
   Game.prototype.saveRun = function () {

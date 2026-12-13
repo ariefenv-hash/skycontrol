@@ -68,6 +68,8 @@
     this.waves = [];
     this.clouds = [];
     this.islands = [];
+    this.world = new World();
+    this.worldSeed = null;
     this.vignette = null;
   }
 
@@ -78,6 +80,7 @@
     var ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.buildDeco();
+    this.rebuildWorld();
     this.vignette = ctx.createRadialGradient(
       W / 2, H / 2, Math.min(W, H) * 0.45,
       W / 2, H / 2, Math.max(W, H) * 0.75);
@@ -118,62 +121,46 @@
         ]
       });
     }
-    // 机场各配一座岛 + 两座装饰小岛
+    /* 群岛由 World 按种子布局生成（见 rebuildWorld），此处只留空数组 */
     this.islands = [];
-    for (i = 0; i < g.airports.length; i++) {
-      var a = g.airports[i];
-      var rnd2 = mulberry32(1234 + i * 77);
-      var verts = [];
-      for (var k = 0; k < 11; k++) {
-        var ang = (k / 11) * Math.PI * 2;
-        var rr = (a.r * 1.9 + 20 * S) * (0.78 + rnd2() * 0.3);
-        verts.push({ x: Math.cos(ang) * rr, y: Math.sin(ang) * rr });
-      }
-      var trees = [];
-      for (k = 0; k < 5; k++) {
-        var ta = rnd2() * Math.PI * 2;
-        var tr = a.r * (1.25 + rnd2() * 0.5);
-        trees.push({ x: Math.cos(ta) * tr, y: Math.sin(ta) * tr, r: (2.4 + rnd2() * 1.6) * S });
-      }
-      this.islands.push({ x: a.x, y: a.y, verts: verts, trees: trees });
-    }
-    var deco = [{ fx: 0.07, fy: 0.12, r: 46 }, { fx: 0.93, fy: 0.88, r: 40 }];
-    for (i = 0; i < deco.length; i++) {
-      var d = deco[i];
-      var rnd3 = mulberry32(500 + i * 31);
-      var vs = [];
-      for (k = 0; k < 10; k++) {
-        var ang2 = (k / 10) * Math.PI * 2;
-        var rr2 = d.r * S * (0.75 + rnd3() * 0.35);
-        vs.push({ x: Math.cos(ang2) * rr2, y: Math.sin(ang2) * rr2 });
-      }
-      var ts = [];
-      for (k = 0; k < 3; k++) {
-        var ta2 = rnd3() * Math.PI * 2;
-        var tr2 = d.r * S * (0.2 + rnd3() * 0.5);
-        ts.push({ x: Math.cos(ta2) * tr2, y: Math.sin(ta2) * tr2, r: 2.6 * S });
-      }
-      this.islands.push({ x: d.fx * W, y: d.fy * H, verts: vs, trees: ts });
-    }
   };
 
+  /* 昼夜相位 + M3 动态色：主题决定的色相贯穿海面，昼夜只调明度与色温 */
   Renderer.prototype.skyColors = function () {
-    var t = this.game.cycleT;
+    var g = this.game, t = g.cycleT;
     var seg = Math.floor(t * 4) % 4;
     var f = t * 4 - Math.floor(t * 4);
     var a = PHASES[seg], b = PHASES[(seg + 1) % 4];
     var night = 0;
     if (seg === 1) night = f;
     else if (seg === 2) night = 1 - f;
+    var pal = this.world.pal || this.world.palette();
+    var dusk = seg === 1 ? f : (seg === 3 ? 1 - f : 0);
+    var ev = g.activeEvent;
+    var warm = ev && ev.tone === 'peak' ? 0.10 : 0;      /* 高峰偏暖，静默偏冷亮 */
+    var calm = ev && ev.tone === 'calm' ? 0.08 : 0;
     return {
-      top: mixColor(a.top, b.top, f),
-      bot: mixColor(a.bot, b.bot, f),
-      night: night
+      top: WorldUtil.lighten(WorldUtil.mix(
+        WorldUtil.mix(WorldUtil.mix(a.top, b.top, f), pal.seaTop, 0.46 + dusk * 0.16),
+        '#ffcf9e', warm), calm),
+      bot: WorldUtil.lighten(WorldUtil.mix(
+        WorldUtil.mix(WorldUtil.mix(a.bot, b.bot, f), pal.seaDeep, 0.42 + dusk * 0.16),
+        '#ffb98a', warm * 0.6), calm * 0.5),
+      night: night, pal: pal
     };
+  };
+
+  Renderer.prototype.rebuildWorld = function () {
+    var g = this.game;
+    this.world.build(this.W, this.H, this.S, g.seed, g.airports);
+    this.worldSeed = g.seed;
+    this.islands = this.world.islands;
   };
 
   Renderer.prototype.draw = function (dt) {
     this.time += dt;
+    if (this.worldSeed !== this.game.seed || this.world.W !== this.W || this.world.H !== this.H) this.rebuildWorld();
+    if (window.SkyTheme) this.world.pal = this.world.palette();
     var ctx = this.ctx, g = this.game, S = this.S, W = this.W, H = this.H;
     var sky = this.skyColors();
     // 云漂移
@@ -192,6 +179,8 @@
     grad.addColorStop(1, sky.bot);
     ctx.fillStyle = grad;
     ctx.fillRect(-20, -20, W + 40, H + 40);
+    /* 航道走廊：机场之间的种子化虚线航路，先于岛绘制 */
+    this.drawLanes(ctx, sky);
     // 海浪
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 2;
@@ -259,8 +248,8 @@
     for (ci = 0; ci < this.clouds.length; ci++) {
       this.drawCloudShape(this.clouds[ci], 24 * S, 30 * S, 1);
     }
-    // 岛屿
-    this.drawIslands(ctx, sky.night);
+    // 群岛（浅滩分层 / 地貌色 / 树礁 / 地标）
+    this.drawIslands(ctx, sky);
     // 天气层（侧风 / 雷暴 / 薄雾）
     this.drawWeather(ctx, sky);
     // 机场
@@ -268,6 +257,8 @@
       var ap = g.airports[ai];
       if (ap.unlocked) this.drawAirport(ctx, ap, sky.night);
     }
+    // 首航引导：前 3 次降落的隐形引导，不弹窗
+    this.drawGuide(ctx);
     // 航线
     for (var pi = 0; pi < g.planes.length; pi++) {
       if (!g.planes[pi].dead) this.drawPath(ctx, g.planes[pi]);
@@ -305,39 +296,96 @@
     ctx.globalAlpha = 1;
   };
 
-  Renderer.prototype.drawIslands = function (ctx, night) {
-    var grass = mixColor('#8ed08a', '#46806a', Math.min(1, night * 0.9));
-    for (var i = 0; i < this.islands.length; i++) {
-      var isl = this.islands[i];
-      // 沙滩外圈
+  /* 群岛：浅滩两环 → 沙边 → 草地 → 冗余纹理 → 树礁 → 地标。纯色分层，无渐变 */
+  Renderer.prototype.drawPoly = function (ctx, isl, scale, fill, alpha) {
+    ctx.save();
+    if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (var k = 0; k < isl.verts.length; k++) {
+      var vx = isl.x + isl.verts[k].x * scale, vy = isl.y + isl.verts[k].y * scale;
+      if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  };
+
+  Renderer.prototype.drawIslandPattern = function (ctx, isl, pal) {
+    var bio = isl.biome, S = this.S;
+    if (!bio) return;
+    ctx.save();
+    ctx.globalAlpha = isl.ap && !isl.ap.unlocked ? 0.22 : 0.36;
+    ctx.strokeStyle = pal.tree; ctx.fillStyle = pal.tree;
+    ctx.lineWidth = 1.4 * S;
+    var R = isl.maxR * 0.55;
+    for (var i = 0; i < 5; i++) {
+      var ang = (i / 5) * Math.PI * 2 + 0.4;
+      var x = isl.x + Math.cos(ang) * R, y = isl.y + Math.sin(ang) * R;
       ctx.beginPath();
-      for (var k = 0; k < isl.verts.length; k++) {
-        var vx = isl.x + isl.verts[k].x * 1.08;
-        var vy = isl.y + isl.verts[k].y * 1.08;
-        if (k === 0) ctx.moveTo(vx, vy);
-        else ctx.lineTo(vx, vy);
+      if (bio.pattern === 'dot') { ctx.arc(x, y, 1.8 * S, 0, Math.PI * 2); ctx.fill(); }
+      else if (bio.pattern === 'dash') {
+        ctx.moveTo(x - 3.4 * S, y); ctx.lineTo(x + 3.4 * S, y); ctx.stroke();
+      } else if (bio.pattern === 'cross') {
+        ctx.moveTo(x - 3 * S, y); ctx.lineTo(x + 3 * S, y);
+        ctx.moveTo(x, y - 3 * S); ctx.lineTo(x, y + 3 * S); ctx.stroke();
+      } else { ctx.arc(x, y, 3.2 * S, 0, Math.PI * 2); ctx.stroke(); }
+    }
+    ctx.restore();
+  };
+
+  Renderer.prototype.drawIslands = function (ctx, sky) {
+    var pal = sky.pal, S = this.S, list = this.world.islands;
+    for (var i = 0; i < list.length; i++) {
+      var isl = list[i];
+      var dormant = !!(isl.ap && !isl.ap.unlocked);
+      /* 浅滩环：按深度带的明度阶梯，把可通行水域与装饰分开 */
+      this.drawPoly(ctx, isl, 1.42, pal.shoal, 0.55 - sky.night * 0.3);
+      this.drawPoly(ctx, isl, 1.24, pal.shoalEdge, 0.42 - sky.night * 0.24);
+      /* 沙滩外圈 + 草地 */
+      this.drawPoly(ctx, isl, 1.08, dormant ? pal.sandDark : pal.sand);
+      /* 地貌色：低饱和色相偏移 + 明度差；饱和度仍留给停机坪等交互标记 */
+      var tint = isl.biome && isl.ap ? CFG.AIRPORTS[isl.ap.index].color
+        : (isl.biome ? CFG.AIRPORTS[(isl.biome.key.charCodeAt(0) - 65) % 4].color : null);
+      var grass = WorldUtil.shade(pal.grass, (isl.biome ? isl.biome.tone : 0) + (dormant ? -0.34 : 0));
+      if (tint) grass = WorldUtil.mix(grass, WorldUtil.mix(tint, pal.grass, 0.62), 0.34);
+      this.drawPoly(ctx, isl, 1.0, dormant ? WorldUtil.darken(grass, 0.18) : grass);
+      this.drawIslandPattern(ctx, isl, pal);
+      /* 树与礁石 */
+      ctx.save();
+      ctx.fillStyle = dormant ? WorldUtil.darken(pal.tree, 0.45) : pal.tree;
+      for (var k = 0; k < isl.trees.length; k++) {
+        var t = isl.trees[k];
+        ctx.beginPath(); ctx.arc(isl.x + t.x, isl.y + t.y, t.r, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.closePath();
-      ctx.fillStyle = '#ecdca6';
-      ctx.fill();
-      // 草地
-      ctx.beginPath();
-      for (k = 0; k < isl.verts.length; k++) {
-        var gx = isl.x + isl.verts[k].x;
-        var gy = isl.y + isl.verts[k].y;
-        if (k === 0) ctx.moveTo(gx, gy);
-        else ctx.lineTo(gx, gy);
+      ctx.globalAlpha = 0.34; ctx.fillStyle = pal.sandDark;
+      for (k = 0; k < isl.rocks.length; k++) {
+        var r = isl.rocks[k];
+        ctx.beginPath(); ctx.arc(isl.x + r.x, isl.y + r.y, r.r, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.closePath();
-      ctx.fillStyle = grass;
-      ctx.fill();
-      // 树
-      ctx.fillStyle = '#2f7d52';
-      for (k = 0; k < isl.trees.length; k++) {
-        ctx.beginPath();
-        ctx.arc(isl.x + isl.trees[k].x, isl.y + isl.trees[k].y, isl.trees[k].r, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.restore();
+      /* 未启用机场：用小锁 + 分值标注，避免地图分布误导 */
+      if (dormant) {
+        ctx.save();
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = pal.ink;
+        ctx.font = '800 ' + Math.round(11 * S) + 'px "PingFang SC",sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('待启用 · ' + isl.ap.unlockAt + ' 分', isl.x, isl.y);
+        ctx.restore();
       }
+    }
+    /* 地标浮标：远距离可见的方位参照 */
+    var lms = this.world.landmarks;
+    for (i = 0; i < lms.length; i++) {
+      var lm = lms[i];
+      var pulse = 1 + (window.SkyTheme && SkyTheme.prefs().reduceMotion ? 0 : Math.sin(this.time * 2 + lm.phase) * 0.12);
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = lm.color; ctx.lineWidth = 2 * S;
+      ctx.beginPath(); ctx.arc(lm.x, lm.y, lm.r * 2.1 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.95; ctx.fillStyle = lm.color;
+      ctx.translate(lm.x, lm.y); ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-lm.r * 0.6, -lm.r * 0.6, lm.r * 1.2, lm.r * 1.2);
+      ctx.restore();
     }
   };
 
@@ -397,8 +445,23 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillText(a.key, 0, a.r + 6 * S);
     /* MDC MaterialShapes 真源形状徽记：四座机场各配一枚，形状不再是自造几何 */
-    this.shapeGlyph(ctx, Shapes.SEQUENCE[a.index % Shapes.SEQUENCE.length],
-      0, a.r + 23 * S, 7 * S, shade(a.color, -0.28));
+    var bio = this.world.biome(a.index);
+    var pts = Shapes.SHAPES[bio.shape] || Shapes.SHAPES.oval;
+    ctx.fillStyle = shade(a.color, -0.28);
+    WorldUtil.shapePath(ctx, pts, 0, a.r + 23 * S, 7 * S);
+    ctx.fill();
+    /* 冗余编码：字母之外再给一个专属符号，灰度下也能分辨机场 */
+    ctx.font = '800 ' + Math.round(9 * S) + 'px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillStyle = shade(a.color, -0.4);
+    ctx.fillText(bio.mark, 0, a.r + 31 * S);
+    /* 信标巡检：四色灯同步 */
+    if (this.game.beaconT > 0) {
+      ctx.globalAlpha = 0.7 + Math.sin(this.time * 8 + a.index) * 0.25;
+      ctx.strokeStyle = a.color; ctx.lineWidth = 2.4 * S;
+      ctx.beginPath(); ctx.arc(0, 0, a.r * 1.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   };
 
@@ -613,18 +676,11 @@
 
   /* ===== 深化层：真源形状 / Path2D 缓存 / 天气 / 冲突预测 ===== */
   /** MDC MaterialShapes 逐值形状：cx + pts[i][0] * R（与 pointsToSvgPath 同式） */
+  /* 真源形状唯一入口：cx + pts[i][0] × R（与 MDC pointsToSvgPath 同式） */
   Renderer.prototype.shapeGlyph = function (ctx, id, cx, cy, R, color) {
     var pts = Shapes.SHAPES[id] || Shapes.SHAPES.oval;
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    for (var i = 0; i < pts.length; i++) {
-      var x = cx + pts[i][0] * R, y = cy + pts[i][1] * R;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    ctx.save(); ctx.fillStyle = color;
+    WorldUtil.shapePath(ctx, pts, cx, cy, R); ctx.fill(); ctx.restore();
   };
 
   /** 飞机矢量 Path2D 缓存：原造型逐值保留，只把即时路径换成可复用路径对象 */
@@ -755,6 +811,71 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.fillText('预计冲突', c.x, c.y - q - 5 * S);
     }
+    ctx.restore();
+  };
+
+
+  /** 航道走廊：机场之间的种子化二次曲线虚线，给动线一个可读的「地图骨架」 */
+  Renderer.prototype.drawLanes = function (ctx, sky) {
+    var lanes = this.world.lanes, S = this.S;
+    if (!lanes.length) return;
+    ctx.save();
+    ctx.setLineDash([9 * S, 9 * S]);
+    ctx.lineWidth = 1.6 * S;
+    ctx.strokeStyle = sky.pal.line;
+    ctx.globalAlpha = 0.5 - sky.night * 0.2;
+    for (var i = 0; i < lanes.length; i++) {
+      var l = lanes[i];
+      ctx.beginPath();
+      ctx.moveTo(l.ax, l.ay);
+      ctx.quadraticCurveTo(l.mx, l.my, l.bx, l.by);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = sky.pal.line;
+    for (i = 0; i < lanes.length; i++) {
+      var m = lanes[i];
+      ctx.save(); ctx.translate(m.mx, m.my); ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-3 * S, -3 * S, 6 * S, 6 * S); ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  /** 首航引导：前 3 次降落给一条呼吸式虚线，隐形引导、不弹窗 */
+  Renderer.prototype.drawGuide = function (ctx) {
+    var g = this.game, S = this.S;
+    if (g.guide <= 0 || g.state !== 'playing') return;
+    var p = null;
+    for (var i = 0; i < g.planes.length; i++) {
+      if (!g.planes[i].dead && !g.planes[i].path.length) { p = g.planes[i]; break; }
+    }
+    if (!p) return;
+    var ap = null;
+    for (i = 0; i < g.airports.length; i++) {
+      if (g.airports[i].unlocked && g.airports[i].color === p.color) { ap = g.airports[i]; break; }
+    }
+    if (!ap) return;
+    var reduced = window.SkyTheme && SkyTheme.prefs().reduceMotion;
+    var pulse = reduced ? 0.6 : 0.55 + Math.sin(this.time * 3.4) * 0.25;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.setLineDash([7 * S, 8 * S]);
+    ctx.lineWidth = 2.6 * S;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ap.x, ap.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2 * S;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 8 * S, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ap.x, ap.y, ap.r + 6 * S, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 ' + Math.round(11 * S) + 'px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    var tx = Math.max(90 * S, Math.min(this.W - 90 * S, (p.x + ap.x) / 2));
+    var ty = Math.max(120 * S, Math.min(this.H - 40 * S, (p.y + ap.y) / 2 - 10 * S));
+    ctx.fillText('从飞机划到同色机场', tx, ty);
     ctx.restore();
   };
 

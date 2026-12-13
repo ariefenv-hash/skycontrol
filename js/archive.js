@@ -9,18 +9,15 @@
   var TABS = [
     { id: 'aircraft', name: '机型' },
     { id: 'weather', name: '天气与指令' },
-    { id: 'records', name: '记录' }
+    { id: 'records', name: '记录' },
+    { id: 'rules', name: '执勤守则' }
   ];
   var layer = null, scrollEl = null, contentEl = null, edge = null, tab = 'aircraft';
 
-  /* 真源 pointsToSvgPath 同式：cx + pts[i][0] × radius */
+  /* 与 MDC pointsToSvgPath 同式：cx + pts[i][0] × R，统一走 WorldUtil.shapeD */
   function shapeD(id) {
-    var pts = Sh.SHAPES[id] || Sh.SHAPES.oval, R = 44, out = [];
-    for (var i = 0; i < pts.length; i++) {
-      out.push((i ? 'L' : 'M') +
-        (50 + pts[i][0] * R).toFixed(2) + ' ' + (50 + pts[i][1] * R).toFixed(2));
-    }
-    return out.join(' ') + 'Z';
+    var pts = Sh.SHAPES[id] || Sh.SHAPES.oval;
+    return WorldUtil.shapeD(pts, 50, 50, 44);
   }
   function glyphSVG(id, color, size) {
     return '<svg viewBox="0 0 100 100" width="' + (size || 46) + '" height="' + (size || 46) +
@@ -78,8 +75,35 @@
       '<span>惊险规避 <b>' + st.dodges + '</b></span></div>';
     return '<p class="ar-intro">' + SPECS.HANDBOOK.intro + '</p>' + stat + ach + ms;
   }
+  function renderRules() {
+    var p = P(), seq = Sh.SEQUENCE;
+    var ev = '<h4 class="ar-sub">空域事件 · 强度曲线</h4>' +
+      '<p class="ar-intro">' + SPECS.HANDBOOK.eventsIntro + '</p><div class="ar-upgrid">' +
+      SPECS.EVENTS.map(function (e) {
+        return '<div class="ar-up ev-' + e.tone + '"><b>' + e.glyph + ' ' + e.name + '</b><span>' +
+          e.hint + '</span></div>';
+      }).join('') + '</div>';
+    var codes = '<h4 class="ar-sub">四色冗余编码</h4>' +
+      '<p class="ar-intro">' + SPECS.HANDBOOK.codeIntro + '</p><div class="ar-upgrid">' +
+      WorldUtil.BIOMES.map(function (b, i) {
+        var col = CFG.AIRPORTS[i] ? CFG.AIRPORTS[i].color : (p ? p.primary : '#2b86c8');
+        return '<div class="ar-up code"><b>' + b.key + ' · ' + b.name + ' ' + b.mark +
+          '</b><span>形状 ' + b.shape + ' · 纹理 ' + b.pattern + ' · 主色 ' + col + '</span></div>';
+      }).join('') + '</div>';
+    var layouts = '<h4 class="ar-sub">群岛布局 · 每局按种子抽一种</h4><div class="ar-upgrid">' +
+      WorldUtil.LAYOUTS.map(function (l, i) {
+        return '<div class="ar-up"><b>' + glyphSVG(seq[i % seq.length], p ? p.primary : '#2b86c8', 18) +
+          l.name + '</b><span>' + l.hint + '</span></div>';
+      }).join('') + '</div>';
+    return '<p class="ar-intro">' + SPECS.HANDBOOK.rulesIntro + '</p>' +
+      '<div class="ar-rule">高峰之后必有静默窗口；一次只加压一件事；灰度画面下仍能读出四座机场。首三架航班有隐形引导线，划完即淡出。</div>' +
+      ev + codes + layouts;
+  }
+
   function render() {
-    contentEl.innerHTML = tab === 'aircraft' ? renderAircraft() : (tab === 'weather' ? renderWeather() : renderRecords());
+    contentEl.innerHTML = tab === 'aircraft' ? renderAircraft()
+      : tab === 'weather' ? renderWeather()
+      : tab === 'rules' ? renderRules() : renderRecords();
     document.querySelectorAll('[data-ar-tab]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.arTab === tab));
     });

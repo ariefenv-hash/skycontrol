@@ -103,17 +103,50 @@
     Object.freeze({ id: 'century', name: '百架进港', glyph: '∞', hint: '累计降落 100 架' })
   ]);
 
+  /* 空域事件：强度曲线的波峰波谷。每 EVENT_EVERY 次降落抽一条，
+   * peak 收紧间隔、calm 给呼吸点，避免「一直加压」的疲劳曲线。
+   * 创意参考：降落高峰时段 / 随机航空事件 / 关卡强度曲线与呼吸点。 */
+  var EVENTS = Object.freeze([
+    Object.freeze({ id: 'rush', name: '进港高峰', glyph: '⇈', tone: 'peak', duration: 12,
+      spawnMul: 0.70, broadcast: '进港高峰 · 航班密度上升，注意提前分流',
+      hint: '12 秒内生成间隔缩短 30%', lore: '三架航班同时报出进近，塔台的手速第一次跟不上耳朵。' }),
+    Object.freeze({ id: 'lull', name: '静默窗口', glyph: '◌', tone: 'calm', duration: 9,
+      spawnMul: 1.55, broadcast: '静默窗口 · 空域暂时放空，整理一下航线',
+      hint: '9 秒内生成间隔拉长，给一段呼吸', lore: '雷达上忽然只剩两个光点。老管制员会趁这九秒把椅子往后靠一靠。' }),
+    Object.freeze({ id: 'priority', name: '优先通道', glyph: '✦', tone: 'peak', duration: 0,
+      spawnMul: 1, broadcast: '优先通道 · 紧急航班申请进近，16 秒内必须落地',
+      hint: '立刻投放一架紧急航班', lore: '机身闪着优先灯。手册第 7 条：先给它一条最短的线。' }),
+    Object.freeze({ id: 'convoy', name: '编队进港', glyph: '⋈', tone: 'peak', duration: 0,
+      spawnMul: 1, broadcast: '编队进港 · 两架同色航班同时进入空域',
+      hint: '一次生成两架，留意琥珀菱形的冲突预测', lore: '两机相距不到一格，却都以为自己被单独放行。' }),
+    Object.freeze({ id: 'squall', name: '阵风过境', glyph: '⇢', tone: 'peak', duration: 10,
+      spawnMul: 1, broadcast: '阵风过境 · 侧风偏航，划线记得留上风侧余量',
+      hint: '10 秒侧风漂移', lore: '风从东边来，把所有航迹轻轻推成斜的。' }),
+    Object.freeze({ id: 'nightShift', name: '夜班换班', glyph: '☾', tone: 'neutral', duration: 0,
+      spawnMul: 1, broadcast: '夜班换班 · 信标亮起，夜航记录开始',
+      hint: '昼夜流转推进一段', lore: '塔台的灯灭了一盏，跑道边的信标反而更亮。' }),
+    Object.freeze({ id: 'clearance', name: '放行窗口', glyph: '✓', tone: 'calm', duration: 10,
+      spawnMul: 1, broadcast: '放行窗口 · 进近容差放宽，航线更易吸附',
+      hint: '10 秒内航点吸附半径扩大', lore: '有时候海自己会让路，不需要你多划一笔。' }),
+    Object.freeze({ id: 'beacon', name: '信标巡检', glyph: '◈', tone: 'neutral', duration: 8,
+      spawnMul: 1, broadcast: '信标巡检 · 四色灯同步，核对机场与航班颜色',
+      hint: '8 秒信标高亮，冗余编码复习', lore: '颜色会骗人，形状不会。巡检表上四栏并排：字母、徽记、纹理、色。' })
+  ]);
+
   var HANDBOOK = Object.freeze({
     intro: '在无光的另一面，海面被昼与夜分成了四种颜色。以下是塔台留存的调度记录。',
     commandsIntro: '划线之外，塔台还有三句短语。选中飞机后按键即可下达。',
     weatherIntro: '天气不决定能不能飞，只决定你要提前多久划线。',
-    aircraftIntro: '每一型飞机的脾气，都写在它进近的速度里。'
+    aircraftIntro: '每一型飞机的脾气，都写在它进近的速度里。',
+    rulesIntro: '一局执勤不是一条越拉越紧的直线。高峰之后必有静默窗口，这是留给管制员的呼吸。',
+    eventsIntro: '以下八条广播按种子轮换，构成一局的强度曲线：波峰、波谷，再波峰。',
+    codeIntro: '每座机场有四重身份：颜色、字母、形状徽记、纹理。灰度画面下也读得出来，这是刻意的冗余编码。'
   });
 
   window.SPECS = {
     AIRCRAFT: AIRCRAFT, WEATHER: WEATHER, COMMANDS: COMMANDS,
-    MILESTONES: MILESTONES, ACHIEVEMENTS: ACHIEVEMENTS, HANDBOOK: HANDBOOK,
-    WEATHER_EVERY: 9,
+    MILESTONES: MILESTONES, ACHIEVEMENTS: ACHIEVEMENTS, EVENTS: EVENTS, HANDBOOK: HANDBOOK,
+    WEATHER_EVERY: 9, EVENT_EVERY: 6,
     aircraft: function (id) { for (var i = 0; i < AIRCRAFT.length; i++) if (AIRCRAFT[i].id === id) return AIRCRAFT[i]; return AIRCRAFT[0]; },
     weather: function (id) { for (var i = 0; i < WEATHER.length; i++) if (WEATHER[i].id === id) return WEATHER[i]; return WEATHER[0]; },
     command: function (id) { for (var i = 0; i < COMMANDS.length; i++) if (COMMANDS[i].id === id) return COMMANDS[i]; return COMMANDS[0]; }

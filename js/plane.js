@@ -68,7 +68,8 @@
       var dx = wp.x - this.x, dy = wp.y - this.y;
       var d = Math.hypot(dx, dy);
       if (d > 0.001) this.heading = Math.atan2(dy, dx);
-      if (d <= Math.max(step, Math.max(5, this.spec.snap * S))) {
+      var snap = this.spec.snap * S * (g.clearanceT > 0 ? 1.8 : 1);
+      if (d <= Math.max(step, Math.max(5, snap))) {
         this.x = wp.x;
         this.y = wp.y;
         this.path.shift();
