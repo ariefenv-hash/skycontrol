@@ -156,7 +156,9 @@
     ' display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;',
     ' transition:opacity 200ms cubic-bezier(0.05,0.7,0.1,1),transform 200ms cubic-bezier(0.05,0.7,0.1,1)}',
     '.ae-snackbar.on{opacity:1;transform:translateX(-50%) translateY(0)}',
-    '.ae-snackbar i{width:6px;height:6px;border-radius:50%;background:var(--ae-primary);flex:none}'
+    '.ae-snackbar i{width:6px;height:6px;border-radius:50%;background:var(--ae-primary);flex:none}',
+    /* 窄屏避让 HUD 右侧按钮组 */
+    '@media (max-width:480px){.ae-fab{top:104px}}'
   ].join('\n');
 
   var snackTimer = null;

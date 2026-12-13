@@ -98,6 +98,7 @@ body {
 }
 .game-logo { margin-bottom: 18px; }
 .logo-plane { width: 54px; height: 54px; }
+.logo-emblem { display: block; width: 86px; height: 86px; margin: 0 auto; }
 .game-logo h1 {
   font-size: 40px; font-weight: 900; color: #143a5c;
   letter-spacing: 6px; line-height: 1.15; margin-top: 4px;
@@ -248,4 +249,25 @@ body {
   .ar-glyph svg { width: 34px; height: 34px; }
   .ar-scroll { padding: 12px; }
   .ar-head, .ar-tabs, .ar-foot { padding-left: 12px; padding-right: 12px; }
+}
+
+
+/* ============================================================
+ * 响应式补强：矮屏/横屏菜单可滚动、徽章不过大、窄屏主题入口避让 HUD
+ * ============================================================ */
+#overlay { overflow-y: auto; }
+.panel { max-height: calc(100vh - 40px); overflow-y: auto; margin: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 480px) {
+  .logo-emblem { width: 68px; height: 68px; }
+}
+@media (max-height: 620px) {
+  .game-logo { margin-bottom: 8px; }
+  .logo-emblem { width: 54px; height: 54px; }
+  .game-logo h1 { font-size: 24px; letter-spacing: 3px; }
+  .game-logo .sub { font-size: 10px; letter-spacing: 2px; }
+  .howto { gap: 5px; margin: 4px 0 12px; }
+  .how-item { font-size: 12px; gap: 8px; }
+  .big-btn { padding: 11px 0; font-size: 16px; }
+  .ghost-btn, .menu-links .ghost-btn { padding: 8px 0; font-size: 12px; }
+  .best-line { margin-top: 8px; }
 }
