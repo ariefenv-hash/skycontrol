@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b86c8">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<title>云端塔台 SkyControl</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-state="menu">
+
+<canvas id="cv"></canvas>
+
+<!-- 顶部 HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-box" id="hud-score">
+    <div class="hud-label">已降落</div>
+    <div class="hud-value" id="score">0</div>
+    <div class="hud-sub" id="best-line">最佳 0</div>
+    <div class="hud-extra">
+      <span class="hud-chip" id="weather-chip">☀ 晴朗</span>
+      <span class="hud-chip" id="milestone-chip">首次交接 · 5 分</span>
+      <canvas id="indicator" width="44" height="44" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="hud-box" id="hud-right">
+    <div id="hearts"></div>
+    <div class="hud-btns">
+      <button id="btn-handbook" class="icon-btn icon-text" title="塔台手册" aria-label="塔台手册" aria-expanded="false">?</button>
+      <button id="btn-mute" class="icon-btn" title="声音开关" aria-label="声音开关"></button>
+      <button id="btn-pause" class="icon-btn" title="暂停" aria-label="暂停"></button>
+    </div>
+  </div>
+</div>
+
+<div id="combo" class="hidden">连降 ×2</div>
+<div id="toasts"></div>
+
+<!-- 弹层 -->
+<div id="overlay">
+  <div class="panel" id="ov-menu">
+    <div class="game-logo">
+      <img class="logo-emblem" src="assets/emblem.svg" alt="" aria-hidden="true">
+      <h1>云端塔台</h1>
+      <div class="sub">SKYCONTROL · 航线指挥官</div>
+    </div>
+    <div class="howto">
+      <div class="how-item"><span class="how-num">1</span><span>用手指或鼠标从飞机上向外<b>划出航线</b></span></div>
+      <div class="how-item"><span class="how-num">2</span><span>引导飞机降落到<b>同色机场</b></span></div>
+      <div class="how-item"><span class="how-num">3</span><span><b>别让任何两架飞机相撞</b>，靠近会亮红灯</span></div>
+      <div class="how-item"><span class="how-num">4</span><span>分数越高航班越密集，还会解锁<b>新机型与新机场</b></span></div>
+      <div class="how-item"><span class="how-num">5</span><span>选中航班按 <b>H / E / X</b> 盘旋、加速、撤销；<b>?</b> 打开塔台手册</span></div>
+    </div>
+    <button class="big-btn" id="btn-start">开始执勤</button>
+    <div class="menu-links">
+      <button class="ghost-btn" id="btn-daily">每日种子</button>
+      <button class="ghost-btn hidden" id="btn-resume-run">沿用上次种子</button>
+    </div>
+    <div class="best-line" id="menu-best">历史最佳：0 次降落</div>
+  </div>
+
+  <div class="panel hidden" id="ov-pause">
+    <h2>已暂停</h2>
+    <p class="tip">航班正在空中盘旋等待，机长们有点着急…</p>
+    <button class="big-btn" id="btn-resume">继续指挥</button>
+    <button class="ghost-btn" id="btn-restart-1">重新开始</button>
+  </div>
+
+  <div class="panel hidden" id="ov-over">
+    <h2>塔台交接</h2>
+    <p class="tip">很遗憾，发生了撞机事故，指挥权移交给了下一位管制员…</p>
+    <div class="result">
+      <div class="result-item"><span class="result-num" id="over-score">0</span><span class="result-label">本局降落</span></div>
+      <div class="result-item"><span class="result-num" id="over-best">0</span><span class="result-label">历史最佳</span></div>
+    </div>
+    <div class="new-record hidden" id="new-record">新纪录！</div>
+    <button class="big-btn" id="btn-restart-2">再度执勤</button>
+    <button class="ghost-btn" id="btn-menu">返回主菜单</button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/rng.js"></script>
+<script src="js/specs.js"></script>
+<script src="js/save.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/edge.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/airport.js"></script>
+<script src="js/plane.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+<script src="theme/m3e-core.js"></script>
+<script src="theme/sky-theme.js"></script>
+<script src="js/archive.js"></script>
+</body>
+</html>

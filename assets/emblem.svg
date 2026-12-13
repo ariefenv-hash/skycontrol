@@ -1,0 +1,32 @@
+<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="云端塔台：雷达环中的四色机场与航线">
+  <!-- 纯色分层，无渐变 -->
+  <circle cx="200" cy="200" r="196" fill="#eaf5fc"/>
+  <circle cx="200" cy="200" r="196" fill="none" stroke="#2b86c8" stroke-width="8"/>
+  <circle cx="200" cy="200" r="156" fill="none" stroke="#b9d9ed" stroke-width="4"/>
+  <circle cx="200" cy="200" r="116" fill="none" stroke="#b9d9ed" stroke-width="3" stroke-dasharray="12 12"/>
+  <circle cx="200" cy="200" r="76" fill="none" stroke="#b9d9ed" stroke-width="3"/>
+  <!-- 雷达十字与扫描扇 -->
+  <path d="M200 44 V356 M44 200 H356" stroke="#cfe4f2" stroke-width="3"/>
+  <path d="M200 200 L200 44 A156 156 0 0 1 310 90 Z" fill="#2b86c8" opacity="0.12"/>
+  <!-- 四色机场 -->
+  <g stroke="#ffffff" stroke-width="6">
+    <circle cx="96" cy="268" r="22" fill="#2ec48c"/>
+    <circle cx="304" cy="132" r="22" fill="#ff6b6b"/>
+    <circle cx="200" cy="336" r="22" fill="#ffaa3d"/>
+    <circle cx="200" cy="64" r="22" fill="#8f6bff"/>
+  </g>
+  <!-- 航线：四色弧连向中心 -->
+  <g fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="16 12">
+    <path d="M96 268 Q140 210 200 200" stroke="#2ec48c"/>
+    <path d="M304 132 Q260 190 200 200" stroke="#ff6b6b"/>
+    <path d="M200 336 Q220 260 200 200" stroke="#ffaa3d"/>
+    <path d="M200 64 Q180 140 200 200" stroke="#8f6bff"/>
+  </g>
+  <!-- 中央塔台圆与飞机 -->
+  <circle cx="200" cy="200" r="42" fill="#ffffff" stroke="#2b86c8" stroke-width="5"/>
+  <g transform="translate(200 200) scale(0.62)">
+    <path fill="#ff6b6b" d="M58 32c0-2.5-2.3-4.5-5-4.5H38L26 6h-6l6 21.5H14l-4-6H4l3 11-3 11h6l4-6h16L32 58h6l12-21.5h3c2.7 0 5-2 5-4.5z"/>
+  </g>
+  <!-- 冲突预测菱形 -->
+  <path d="M268 268 l10 -10 l10 10 l-10 10 Z" fill="none" stroke="#ffc44d" stroke-width="4"/>
+</svg>
