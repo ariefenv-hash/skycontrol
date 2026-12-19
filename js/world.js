@@ -18,10 +18,10 @@
 
   /* 机场地貌：色相只是第一重信号，形状 / 字母 / 纹理 / 明度是冗余编码 */
   var BIOMES = Object.freeze([
-    Object.freeze({ key: 'A', name: '苔原浅滩', shape: 'cookie4Sided', mark: '✦', pattern: 'dot', tone: 0.10 }),
-    Object.freeze({ key: 'B', name: '珊瑚礁', shape: 'clover8', mark: '◈', pattern: 'dash', tone: -0.04 }),
-    Object.freeze({ key: 'C', name: '琥珀沙洲', shape: 'cookie9Sided', mark: '▲', pattern: 'cross', tone: 0.20 }),
-    Object.freeze({ key: 'D', name: '紫岩高地', shape: 'ghostish', mark: '⬟', pattern: 'ring', tone: -0.14 })
+    Object.freeze({ key: 'A', name: '苔原浅滩', shape: 'shoal', label: '浅滩环', mark: '✦', pattern: 'dot', tone: 0.10 }),
+    Object.freeze({ key: 'B', name: '珊瑚礁', shape: 'reef', label: '珊瑚枝', mark: '◈', pattern: 'dash', tone: -0.04 }),
+    Object.freeze({ key: 'C', name: '琥珀沙洲', shape: 'sandbar', label: '琥珀菱', mark: '▲', pattern: 'cross', tone: 0.20 }),
+    Object.freeze({ key: 'D', name: '紫岩高地', shape: 'highland', label: '锯齿峰', mark: '⬟', pattern: 'ring', tone: -0.14 })
   ]);
 
   function hexToRgb(h) {

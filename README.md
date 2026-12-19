@@ -44,7 +44,7 @@
 - `theme/m3e-core.js`（26.8KB IIFE）逐值取自实验田 AOSP17 真源：HCT / 10 个 MCU 变体 / `buildSchemePreviewColors` 四色预览 / 本地图片取色。
 - `theme/sky-theme.js` 把派生 M3 角色映射到 `--ae-*` tokens，主题面板与手册**共用一套调色板**；组件层对齐 `fw_final/src/aosp/components`：Md3Switch（52×32 轨道、手柄恒 24、按压 28、官方矢量勾叉）、AospSlider（44dp 竖手柄、active 填充块、6dp 断隙、尾端 stop indicator）、AospTabs、AospCard、AospSnackbar、三色/四色拼盘查看态。
 - 状态层 0.10 / 0.08，形状与单调缓动取自 `gw_v3/src/aosp/md3Tokens.ts`；**默认配置色只是一项偏好**，上传图片取色 / 选变体 / 切明暗换啥是啥，不回落默认。
-- `js/shapes.js` 逐值取自 MDC `MaterialShapes.java` / AndroidX `LoadingIndicator.kt`：7 形状 × 72 点统一角度网格，`spring(200, 0.6)` 数值积分、650ms 换形、360°/4666ms 全局旋转、`calculateShapeScaleFactor × 38/48`。形状真源只供手册徽记与机场徽记取形；加载指示器不挂常驻 HUD，不是自造几何。
+- `js/shapes.js` 逐值取自 MDC `MaterialShapes.java` / AndroidX `LoadingIndicator.kt`：7 形状 × 72 点统一角度网格，`spring(200, 0.6)` 数值积分、650ms 换形、360°/4666ms 全局旋转、`calculateShapeScaleFactor × 38/48`。形状真源只作为加载指示器数据保留；手册与机场徽记另走 `js/badges.js` 的专属语义矢量，不是自造几何。
 - `js/edge.js` 逐值对应 AOSP17 `EdgeEffect` TYPE_STRETCH：0.016/0.016/0.33 压缩曲线、ω24.657 / ζ0.98 近临界回弹、上限 ≈+5.7%、无 translate、静止不写 transform。
 - 机场解锁弹出由 `easeOutBack` 过冲改为**单调 decelerate**，不再弹一下。
 
@@ -129,3 +129,11 @@ skycontrol/
   尾端 4dp stop indicator 在满值或碰撞时隐去；纯色分层、无渐变。
 - 主题面板默认三色拼盘（真源 `c0==c1`），可切换完整四色查看，四色值仍取自真源浅/深两套 accent1。
 - 移除左上角概览盘的常驻 LoadingIndicator：加载形变只用于真正加载，本项目无等待态，故不挂任何常驻指示器。
+
+### 四、专属语义徽记（2026-12-19 阶段 3）
+
+- `js/badges.js` 提供 15 枚 100×100 域 evenodd 矢量：四座机场（浅滩环 / 珊瑚枝 / 琥珀菱 / 锯齿峰）、
+  四种机型俯视剪影、三条指令、四种群岛布局。每枚对应它描述的对象本身，
+  不再复用 `MaterialShapes` 的 LoadingIndicator 7 形状序列。
+- 同一份 path 同时供 `<svg>` 与 canvas `Path2D`，颜色一律由 theme palette 传入，无写死色、无渐变。
+- 四色冗余编码改用语义徽记名；手册 foot 收敛为单项说明。

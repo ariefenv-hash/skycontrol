@@ -6,8 +6,9 @@
  * 动效常量取自 androidx compose/material3 LoadingIndicator.kt 与
  * LoadingIndicatorTokens.kt v41.1.19，spring(200, 0.6) 数值积分。
  * 【用途口径】本模块只提供 7 形状真源数据（SHAPES / SEQUENCE / shapePath），
- * 供档案徽记与机场徽记取形；createIndicator 系列为加载指示器实现，
- * 仅在真正的加载等待态可挂载，本项目无常驻指示器调用点。
+ * 只作为加载指示器真源数据保留（createIndicator 系列）；
+ * 仅在真正的加载等待态可挂载，本项目无常驻指示器调用点，
+ * 档案/机场徽记另走 js/badges.js 的专属语义矢量。
  * ============================================================ */
 (function () {
   'use strict';

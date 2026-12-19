@@ -1,11 +1,11 @@
 /* ============================================================
  * 塔台手册 - AospDialog / AospTabs / AospCard 语义 + AOSP17 EdgeEffect 拉伸
- * 徽记全部取自 MDC MaterialShapes 真源 72 点形状（js/shapes.js），不是自造几何。
+ * 每枚徽记是对应对象的专属语义矢量（js/badges.js），不再复用加载形变形状序列。
  * 文案属叙事扩展，不进 AOSP 基准。
  * ============================================================ */
 (function () {
   'use strict';
-  var SPECS = window.SPECS, Sh = window.Shapes;
+  var SPECS = window.SPECS, B = window.Badges;
   var TABS = [
     { id: 'aircraft', name: '机型' },
     { id: 'weather', name: '天气与指令' },
@@ -14,15 +14,8 @@
   ];
   var layer = null, scrollEl = null, contentEl = null, edge = null, tab = 'aircraft';
 
-  /* 与 MDC pointsToSvgPath 同式：cx + pts[i][0] × R，统一走 WorldUtil.shapeD */
-  function shapeD(id) {
-    var pts = Sh.SHAPES[id] || Sh.SHAPES.oval;
-    return WorldUtil.shapeD(pts, 50, 50, 44);
-  }
-  function glyphSVG(id, color, size) {
-    return '<svg viewBox="0 0 100 100" width="' + (size || 46) + '" height="' + (size || 46) +
-      '" aria-hidden="true"><path d="' + shapeD(id) + '" fill="' + color + '"/></svg>';
-  }
+  function shapeD(id) { return B.path(id); }
+  function glyphSVG(id, color, size) { return B.svg(id, color, size); }
   function P() { return window.SkyTheme ? SkyTheme.palette() : null; }
   function card(html, cls) { return '<article class="ar-card ' + (cls || '') + '">' + html + '</article>'; }
   function body(title, verse, lore, tag) {
@@ -31,18 +24,18 @@
   }
 
   function renderAircraft() {
-    var p = P(), seq = Sh.SEQUENCE;
+    var p = P();
     return '<p class="ar-intro">' + SPECS.HANDBOOK.aircraftIntro + '</p>' +
       SPECS.AIRCRAFT.map(function (a, i) {
         var col = i % 2 ? (p ? p.tertiary : '#8f6bff') : (p ? p.primary : '#2b86c8');
-        return card('<div class="ar-glyph">' + glyphSVG(seq[i % seq.length], col) + '</div>' +
+        return card('<div class="ar-glyph">' + glyphSVG(a.id, col) + '</div>' +
           body(a.glyph + ' ' + a.name + ' <small>' + a.key + '</small>', a.hint, a.lore,
             '+' + a.score + ' 分 · 航速 ×' + a.speedMul + (a.limit ? ' · 限时 ' + a.limit + 's' : '') +
             (a.unlockAt ? ' · ' + a.unlockAt + ' 分解锁' : '')));
       }).join('');
   }
   function renderWeather() {
-    var p = P(), seq = Sh.SEQUENCE;
+    var p = P();
     var w = SPECS.WEATHER.map(function (x, i) {
       var col = i % 2 ? (p ? p.tertiary : '#8f6bff') : (p ? p.primary : '#2b86c8');
       return card('<div class="ar-glyph ar-glyph-text">' + x.glyph + '</div>' +
@@ -50,7 +43,7 @@
     }).join('');
     var c = SPECS.COMMANDS.map(function (x, i) {
       var col = p ? p.primary : '#2b86c8';
-      return card('<div class="ar-glyph">' + glyphSVG(seq[(i + 3) % seq.length], col) + '</div>' +
+      return card('<div class="ar-glyph">' + glyphSVG(x.id, col) + '</div>' +
         body(x.glyph + ' ' + x.name + ' <small>[' + x.key + ']</small>', x.hint, x.lore, '选中航班后按键'), 'ar-card-sm');
     }).join('');
     return '<p class="ar-intro">' + SPECS.HANDBOOK.weatherIntro + '</p>' + w +
@@ -76,7 +69,7 @@
     return '<p class="ar-intro">' + SPECS.HANDBOOK.intro + '</p>' + stat + ach + ms;
   }
   function renderRules() {
-    var p = P(), seq = Sh.SEQUENCE;
+    var p = P();
     var ev = '<h4 class="ar-sub">空域事件 · 强度曲线</h4>' +
       '<p class="ar-intro">' + SPECS.HANDBOOK.eventsIntro + '</p><div class="ar-upgrid">' +
       SPECS.EVENTS.map(function (e) {
@@ -88,11 +81,11 @@
       WorldUtil.BIOMES.map(function (b, i) {
         var col = CFG.AIRPORTS[i] ? CFG.AIRPORTS[i].color : (p ? p.primary : '#2b86c8');
         return '<div class="ar-up code"><b>' + b.key + ' · ' + b.name + ' ' + b.mark +
-          '</b><span>形状 ' + b.shape + ' · 纹理 ' + b.pattern + ' · 主色 ' + col + '</span></div>';
+          '</b><span>徽记 ' + b.label + ' · 纹理 ' + b.pattern + ' · 主色 ' + col + '</span></div>';
       }).join('') + '</div>';
     var layouts = '<h4 class="ar-sub">群岛布局 · 每局按种子抽一种</h4><div class="ar-upgrid">' +
       WorldUtil.LAYOUTS.map(function (l, i) {
-        return '<div class="ar-up"><b>' + glyphSVG(seq[i % seq.length], p ? p.primary : '#2b86c8', 18) +
+        return '<div class="ar-up"><b>' + glyphSVG(l.id, p ? p.primary : '#2b86c8', 18) +
           l.name + '</b><span>' + l.hint + '</span></div>';
       }).join('') + '</div>';
     return '<p class="ar-intro">' + SPECS.HANDBOOK.rulesIntro + '</p>' +
@@ -135,7 +128,7 @@
       '<div class="ar-head"><h2>塔台手册</h2><button class="ae-close" id="ar-close" aria-label="关闭">×</button></div>' +
       '<div class="ae-tabs ar-tabs" id="ar-tabs" role="tablist" aria-label="手册分页"></div>' +
       '<div class="ar-scroll" id="ar-scroll"><div class="ar-content" id="ar-content"></div></div>' +
-      '<div class="ar-foot">AOSP17 真源形状徽记 · M3E 组件 · EdgeEffect 触底拉伸</div>' +
+      '<div class="ar-foot">配色基于 AOSP17 动态色</div>' +
       '</div>';
     document.body.appendChild(layer);
     scrollEl = layer.querySelector('#ar-scroll');

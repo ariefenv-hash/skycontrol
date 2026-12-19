@@ -444,12 +444,9 @@
     ctx.strokeText(a.key, 0, a.r + 6 * S);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(a.key, 0, a.r + 6 * S);
-    /* MDC MaterialShapes 真源形状徽记：四座机场各配一枚，形状不再是自造几何 */
+    /* 四座机场各配一枚专属语义徽记：外轮廓互异，灰度下也能分辨 */
     var bio = this.world.biome(a.index);
-    var pts = Shapes.SHAPES[bio.shape] || Shapes.SHAPES.oval;
-    ctx.fillStyle = shade(a.color, -0.28);
-    WorldUtil.shapePath(ctx, pts, 0, a.r + 23 * S, 7 * S);
-    ctx.fill();
+    Badges.draw(ctx, bio.shape, 0, a.r + 23 * S, 7 * S, shade(a.color, -0.28));
     /* 冗余编码：字母之外再给一个专属符号，灰度下也能分辨机场 */
     ctx.font = '800 ' + Math.round(9 * S) + 'px "PingFang SC",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -675,14 +672,6 @@
 
 
   /* ===== 深化层：真源形状 / Path2D 缓存 / 天气 / 冲突预测 ===== */
-  /** MDC MaterialShapes 逐值形状：cx + pts[i][0] * R（与 pointsToSvgPath 同式） */
-  /* 真源形状唯一入口：cx + pts[i][0] × R（与 MDC pointsToSvgPath 同式） */
-  Renderer.prototype.shapeGlyph = function (ctx, id, cx, cy, R, color) {
-    var pts = Shapes.SHAPES[id] || Shapes.SHAPES.oval;
-    ctx.save(); ctx.fillStyle = color;
-    WorldUtil.shapePath(ctx, pts, cx, cy, R); ctx.fill(); ctx.restore();
-  };
-
   /** 飞机矢量 Path2D 缓存：原造型逐值保留，只把即时路径换成可复用路径对象 */
   Renderer.prototype.planePaths = function (k) {
     if (this._pp && this._pp.k === k) return this._pp;
