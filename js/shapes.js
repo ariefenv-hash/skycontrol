@@ -5,6 +5,9 @@
  * 7 形状 × 72 点统一角度网格；Morph = r(θ) 逐点插值（等价逐角对齐）。
  * 动效常量取自 androidx compose/material3 LoadingIndicator.kt 与
  * LoadingIndicatorTokens.kt v41.1.19，spring(200, 0.6) 数值积分。
+ * 【用途口径】本模块只提供 7 形状真源数据（SHAPES / SEQUENCE / shapePath），
+ * 供档案徽记与机场徽记取形；createIndicator 系列为加载指示器实现，
+ * 仅在真正的加载等待态可挂载，本项目无常驻指示器调用点。
  * ============================================================ */
 (function () {
   'use strict';

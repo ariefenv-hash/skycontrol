@@ -5,11 +5,6 @@
   var game = new Game();
   window.game = game; // 调试/测试钩子
   var renderer = new Renderer(cv, game);
-  var indCanvas = $('indicator'), indCtx = indCanvas.getContext('2d');
-  var indDpr = Math.min(window.devicePixelRatio || 1, 2);
-  indCanvas.width = Math.round(44 * indDpr);
-  indCanvas.height = Math.round(44 * indDpr);
-  var indicator = Shapes.createIndicator();
 
   var W = 0, H = 0, dpr = 1;
   function resize() {
@@ -280,13 +275,6 @@
     lastT = now;
     game.update(dt);
     renderer.draw(dt);
-    /* AOSP LoadingIndicator 真源形变：spring(200,0.6) 数值积分 + 650ms 换形 */
-    Shapes.stepIndicator(indicator, Math.min(0.05, dt));
-    indCtx.setTransform(indDpr, 0, 0, indDpr, 0, 0);
-    indCtx.clearRect(0, 0, 44, 44);
-    var pal = window.SkyTheme ? SkyTheme.palette() : null;
-    Shapes.drawIndicator(indCtx, indicator, 22, 22, 40,
-      pal ? pal.primary : '#2b86c8', !!(window.SkyTheme && SkyTheme.prefs().reduceMotion));
     syncHud(false);
     syncState();
     requestAnimationFrame(frame);
@@ -296,6 +284,6 @@
   requestAnimationFrame(frame);
   /* 开发者句柄：所有依赖已初始化后再挂载 */
   window.Sky = { startDaily: startDaily, resumeRun: resumeRun, copyCode: copyCode,
-    startNew: startNew, togglePause: togglePause, indicator: indicator, renderer: renderer,
+    startNew: startNew, togglePause: togglePause, renderer: renderer,
     broadcast: broadcast, renderReport: renderReport, toast: toast };
 })();

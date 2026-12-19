@@ -67,6 +67,7 @@
       memory: t.primaryContainer,
       surface: t.surface, surfaceLow: t.surfaceContainerLow, surfaceHigh: t.surfaceContainerHigh,
       primary: t.primary, onPrimary: t.onPrimary, tertiary: t.tertiary,
+      secondaryContainer: t.secondaryContainer,
       outline: t.outline, outlineVariant: t.outlineVariant,
       onSurface: t.onSurface, onSurfaceVariant: t.onSurfaceVariant,
       error: t.error, t: t
@@ -85,6 +86,7 @@
       '--ae-surface': p.surface, '--ae-surface-low': p.surfaceLow, '--ae-surface-high': p.surfaceHigh,
       '--ae-primary': p.primary, '--ae-on-primary': p.onPrimary,
       '--ae-tertiary': p.tertiary, '--ae-error': p.error,
+      '--ae-secondary-container': p.secondaryContainer,
       '--ae-on-surface': p.onSurface, '--ae-on-surface-variant': p.onSurfaceVariant,
       '--ae-outline': p.outline, '--ae-outline-variant': p.outlineVariant,
       '--ae-wave': p.wave, '--ae-wave-2': p.wave2,
@@ -160,14 +162,25 @@
     /* 按压 28dp：左缘 0 / 20，圆心仍 14 / 34，与 24dp 态同心 */
     '.ae-switch:active .ae-switch-thumb{width:28px;height:28px;left:0}',
     '.ae-switch:active[aria-checked="true"] .ae-switch-thumb{left:20px}',
-    /* AospExpressiveSlider / SLIDER_SPEC：44dp 竖手柄、4dp 宽（按压 2dp）、16dp 轨道，
-       取代原生 16px 圆点；手柄与填充位置由 range 事件直接更新，零过渡 */
-    '.ae-slider{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;margin:0}',
-    '.ae-slider::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--ae-outline-variant)}',
+    /* AospExpressiveSlider / SLIDER_SPEC：44dp 竖手柄 4dp 宽（按压 2dp）、16dp 轨道；
+       active 填充块与 inactive 轨道按 6dp thumbTrackGap 分裂，纯色分层不用渐变；
+       outerRadius 8 / innerRadius 2，尾端 4dp stop indicator 在碰撞时隐藏。 */
+    '.ae-slider-wrap{position:relative;width:100%;height:44px;display:flex;align-items:center}',
+    '.ae-slider-active,.ae-slider-inactive{position:absolute;top:50%;height:16px;transform:translateY(-50%);pointer-events:none}',
+    '.ae-slider-active{left:0;width:max(0px,calc((100% - 4px) * var(--ae-fill,.85) - 6px));',
+    ' background:var(--ae-primary);border-radius:8px 2px 2px 8px}',
+    '.ae-slider-inactive{left:calc((100% - 4px) * var(--ae-fill,.85) + 10px);right:0;',
+    ' background:var(--ae-secondary-container);border-radius:2px 8px 8px 2px}',
+    '.ae-slider-stop{position:absolute;top:50%;right:6px;width:4px;height:4px;border-radius:50%;',
+    ' transform:translateY(-50%);background:var(--ae-primary);pointer-events:none}',
+    '.ae-slider-wrap.at-end .ae-slider-stop{display:none}',
+    '.ae-slider{position:absolute;inset:0;width:100%;height:44px;-webkit-appearance:none;appearance:none;',
+    ' background:transparent;cursor:pointer;margin:0;z-index:1}',
+    '.ae-slider::-webkit-slider-runnable-track{height:16px;background:transparent}',
     '.ae-slider::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:44px;margin-top:-14px;',
     ' border:0;border-radius:2px;background:var(--ae-primary)}',
     '.ae-slider:active::-webkit-slider-thumb{width:2px}',
-    '.ae-slider::-moz-range-track{height:16px;border-radius:8px;background:var(--ae-outline-variant)}',
+    '.ae-slider::-moz-range-track{height:16px;background:transparent}',
     '.ae-slider::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:2px;background:var(--ae-primary)}',
     '.ae-slider:active::-moz-range-thumb{width:2px}',
     /* AospSnackbar：信号条，非左侧彩条 */
@@ -218,7 +231,9 @@
       '<div class="ae-row" style="align-items:center;justify-content:space-between">',
       '<span style="font-size:11px">减少动效</span>',
       '<button class="ae-switch" type="button" role="switch" data-ae="motion" aria-checked="false"><span class="ae-switch-thumb"></span></button></div>',
-      '<div class="ae-row"><input class="ae-slider" type="range" min="0" max="100" value="85" data-ae="volume" aria-label="主音量"></div>',
+      '<div class="ae-row"><div class="ae-slider-wrap">',
+      '<span class="ae-slider-active"></span><span class="ae-slider-inactive"></span><span class="ae-slider-stop"></span>',
+      '<input class="ae-slider" type="range" min="0" max="100" value="85" data-ae="volume" aria-label="主音量"></div></div>',
       '<p class="ae-status" id="ae-status" role="status"></p>',
       '<div class="ae-foot">配色基于 AOSP17 动态色</div>'
     ].join('');
@@ -281,10 +296,25 @@
     }
     var sl = panel.querySelector('[data-ae=volume]');
     sl.value = Math.round(prefs.volume * 100);
+    /* active/inactive 与 stop indicator 跟手同步：AOSP halfGap = handleW/2 + 6，
+       stop 中心内缩 trackHeight/2 = 8，碰撞阈值 halfGap + stopR + 1 = 11。
+       几何无过渡，拖动即重算，与真源 invalidate 同义。 */
+    function syncSlider() {
+      var wrap = sl.parentNode;
+      var r = (Number(sl.value) - Number(sl.min)) / (Number(sl.max) - Number(sl.min));
+      wrap.style.setProperty('--ae-fill', r);
+      var W = wrap.clientWidth;
+      var thumbCenter = 2 + r * (W - 4);
+      var stopCenter = W - 8;
+      wrap.classList.toggle('at-end', r > 0.999 || Math.abs(stopCenter - thumbCenter) <= 11);
+    }
     sl.addEventListener('input', function () {
       prefs.volume = Number(sl.value) / 100; savePrefs();
       if (window.SFX && window.SFX.setVolume) window.SFX.setVolume(prefs.volume);
+      syncSlider();
     });
+    syncSlider();
+    window.addEventListener('resize', syncSlider);
 
     var drop = panel.querySelector('#ae-drop'), input = drop.querySelector('input');
     input.addEventListener('change', function () { if (input.files[0]) handleFile(input.files[0]); input.value = ''; });
@@ -338,6 +368,7 @@
         b.setAttribute('aria-pressed', String(b.dataset.view === (prefs.previewMode || 'three')));
       });
       syncSwitch();
+      syncSlider();
     }
     panel.__render = render;
     panel.__status = status;
