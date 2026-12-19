@@ -18,7 +18,7 @@
   if (!C) { console.error('[塔台主题] 内核未加载'); return; }
 
   var KEY = 'skycontrol.theme.v2';
-  var DEFAULTS = { seed: '#2B86C8', variant: 'tonal_spot', light: 'light', reduceMotion: false, volume: 0.85 };
+  var DEFAULTS = { previewMode: 'three', seed: '#2B86C8', variant: 'tonal_spot', light: 'light', reduceMotion: false, volume: 0.85 };
   var prefs = loadPrefs();
   var cached = null, panelEl = null, chipsEl = null, statusEl = null, listeners = [];
 
@@ -26,6 +26,7 @@
     var s = {};
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
     return {
+      previewMode: s.previewMode === 'four' ? 'four' : 'three',
       seed: s.seed || DEFAULTS.seed,
       variant: s.variant || DEFAULTS.variant,
       light: s.light || DEFAULTS.light,
@@ -72,6 +73,11 @@
     };
     return cached;
   }
+
+  /* 官方 Material Symbols 960 域矢量（md3e-try/drop-in/icons/materialSymbols.ts），
+     16dp 图标盒；取代此前的字形字符渲染 */
+  var ICON_CHECK = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"/></svg>';
+  var ICON_X = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></svg>';
 
   function shellVars() {
     var p = palette(), st = document.documentElement.style;
@@ -126,29 +132,44 @@
     '.ae-drop.over{border-color:var(--ae-primary);color:var(--ae-on-surface)}',
     '.ae-drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0}',
     '.ae-preview{display:flex;align-items:center;gap:12px;margin:0 0 8px}',
+    '.ae-view{margin:0 0 12px;gap:6px}',
     '.ae-preview svg{width:44px;height:44px;flex:none;border-radius:50%}',
     '.ae-meta{font-size:11px;line-height:1.6;color:var(--ae-on-surface-variant)}',
     '.ae-status{font-size:11px;line-height:1.5;color:var(--ae-on-surface-variant);min-height:1.5em;margin:0}',
     '.ae-foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--ae-outline-variant);',
     ' font-size:10px;color:var(--ae-on-surface-variant);letter-spacing:.05em}',
-    /* Md3Switch：轨道 52×32，手柄恒 24（按压 28），状态层 0.10 */
+    /* Md3Switch：52×32 轨道 / 2dp 描边；手柄恒 24（按压 28），
+       关闭态贴左 2dp、开启态 22dp（Md3Switch.tsx targetOffsetX 真值）；
+       勾叉为官方 Material Symbols 矢量，非字符；状态层 40dp，hover 0.08 / pressed 0.10。
+       几何不做过渡，避免逐帧写尺寸与 CSS 过渡叠加（试验田第 26/28 轮根修口径） */
     '.ae-switch{position:relative;width:52px;height:32px;flex:none;border-radius:16px;',
     ' border:2px solid var(--ae-outline);background:transparent;cursor:pointer;padding:0;',
-    ' transition:background-color 200ms cubic-bezier(0.05,0.7,0.1,1)}',
+    ' transition:background-color 200ms cubic-bezier(0.05,0.7,0.1,1),border-color 200ms cubic-bezier(0.05,0.7,0.1,1)}',
     '.ae-switch[aria-checked="true"]{background:var(--ae-primary);border-color:var(--ae-primary)}',
-    '.ae-switch-thumb{position:absolute;top:50%;left:50%;width:24px;height:24px;border-radius:50%;',
-    ' transform:translate(-50%,-50%);background:var(--ae-outline);',
-    ' display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;',
-    ' transition:background-color 200ms cubic-bezier(0.05,0.7,0.1,1),width 200ms,height 200ms}',
-    '.ae-switch[aria-checked="true"] .ae-switch-thumb{left:calc(100% - 14px);background:var(--ae-on-primary);color:var(--ae-primary)}',
-    '.ae-switch:active .ae-switch-thumb{width:28px;height:28px}',
-    /* AospSlider：44dp 竖手柄语义，轨道 4→2px */
-    '.ae-slider{width:100%;height:24px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}',
-    '.ae-slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--ae-outline-variant)}',
-    '.ae-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;',
-    ' border-radius:50%;background:var(--ae-primary);border:2px solid var(--ae-surface-low)}',
-    '.ae-slider::-moz-range-track{height:4px;border-radius:2px;background:var(--ae-outline-variant)}',
-    '.ae-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ae-primary)}',
+    '.ae-switch-thumb{position:absolute;top:50%;left:2px;width:24px;height:24px;border-radius:50%;',
+    ' transform:translateY(-50%);background:var(--ae-outline);color:var(--ae-surface-low);',
+    ' display:flex;align-items:center;justify-content:center;transition:background-color 150ms linear}',
+    '.ae-switch-thumb svg{width:16px;height:16px;display:block;fill:currentColor}',
+    '.ae-switch-thumb::before{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;',
+    ' transform:translate(-50%,-50%);border-radius:50%;background:var(--ae-on-surface);',
+    ' opacity:0;pointer-events:none;transition:opacity 150ms linear}',
+    '.ae-switch:hover .ae-switch-thumb::before{opacity:.08}',
+    '.ae-switch:active .ae-switch-thumb::before{opacity:.10}',
+    '.ae-switch[aria-checked="true"] .ae-switch-thumb{left:22px;background:var(--ae-on-primary);color:var(--ae-primary)}',
+    '.ae-switch[aria-checked="true"] .ae-switch-thumb::before{background:var(--ae-primary)}',
+    /* 按压 28dp：左缘 0 / 20，圆心仍 14 / 34，与 24dp 态同心 */
+    '.ae-switch:active .ae-switch-thumb{width:28px;height:28px;left:0}',
+    '.ae-switch:active[aria-checked="true"] .ae-switch-thumb{left:20px}',
+    /* AospExpressiveSlider / SLIDER_SPEC：44dp 竖手柄、4dp 宽（按压 2dp）、16dp 轨道，
+       取代原生 16px 圆点；手柄与填充位置由 range 事件直接更新，零过渡 */
+    '.ae-slider{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;margin:0}',
+    '.ae-slider::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--ae-outline-variant)}',
+    '.ae-slider::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:44px;margin-top:-14px;',
+    ' border:0;border-radius:2px;background:var(--ae-primary)}',
+    '.ae-slider:active::-webkit-slider-thumb{width:2px}',
+    '.ae-slider::-moz-range-track{height:16px;border-radius:8px;background:var(--ae-outline-variant)}',
+    '.ae-slider::-moz-range-thumb{width:4px;height:44px;border:0;border-radius:2px;background:var(--ae-primary)}',
+    '.ae-slider:active::-moz-range-thumb{width:2px}',
     /* AospSnackbar：信号条，非左侧彩条 */
     '.ae-snackbar{position:fixed;left:50%;bottom:22px;z-index:60;transform:translateX(-50%);',
     ' min-width:min(340px,calc(100vw - 28px));padding:12px 16px;border-radius:12px;',
@@ -184,9 +205,10 @@
     panel.className = 'ae-panel'; panel.hidden = true;
     panel.setAttribute('aria-label', '主题设置');
     panel.innerHTML = [
-      '<div class="ae-head"><h2 class="ae-title">回声 · 主题</h2>',
+      '<div class="ae-head"><h2 class="ae-title">塔台 · 主题</h2>',
       '<button class="ae-close" type="button" aria-label="关闭">×</button></div>',
       '<div class="ae-preview"><span id="ae-preview"></span><div class="ae-meta" id="ae-meta"></div></div>',
+      '<div class="ae-row ae-view" id="ae-view" role="group" aria-label="拼盘查看"></div>',
       '<div class="ae-sec">配色方案</div><div class="ae-row" id="ae-variants" role="group" aria-label="配色方案"></div>',
       '<div class="ae-sec">明暗</div><div class="ae-row" id="ae-light" role="group" aria-label="明暗"></div>',
       '<div class="ae-sec">从图片取色</div>',
@@ -195,10 +217,10 @@
       '<div class="ae-sec">组件设置</div>',
       '<div class="ae-row" style="align-items:center;justify-content:space-between">',
       '<span style="font-size:11px">减少动效</span>',
-      '<button class="ae-switch" type="button" role="switch" data-ae="motion" aria-checked="false"><span class="ae-switch-thumb">✕</span></button></div>',
+      '<button class="ae-switch" type="button" role="switch" data-ae="motion" aria-checked="false"><span class="ae-switch-thumb"></span></button></div>',
       '<div class="ae-row"><input class="ae-slider" type="range" min="0" max="100" value="85" data-ae="volume" aria-label="主音量"></div>',
       '<p class="ae-status" id="ae-status" role="status"></p>',
-      '<div class="ae-foot">AOSP17 动态色 · 实验田组件 · 本地取色</div>'
+      '<div class="ae-foot">配色基于 AOSP17 动态色</div>'
     ].join('');
     var sb = document.createElement('div'); sb.className = 'ae-snackbar'; document.body.appendChild(sb);
     document.body.appendChild(fab); document.body.appendChild(panel);
@@ -228,6 +250,16 @@
       savePrefs(); notify(); render(); status('已恢复默认配置色');
     });
     box.appendChild(reset);
+    var viewBox = panel.querySelector('#ae-view');
+    [['three', '三色拼盘'], ['four', '完整四色']].forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ae-chip';
+      b.textContent = p[1]; b.dataset.view = p[0];
+      b.addEventListener('click', function () {
+        prefs.previewMode = p[0]; savePrefs(); render();
+        status(p[0] === 'four' ? '已切至完整四色查看' : '已回到三色拼盘');
+      });
+      viewBox.appendChild(b);
+    });
 
     [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']].forEach(function (p) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ae-chip';
@@ -245,7 +277,7 @@
     });
     function syncSwitch() {
       sw.setAttribute('aria-checked', String(prefs.reduceMotion));
-      sw.querySelector('.ae-switch-thumb').textContent = prefs.reduceMotion ? '✓' : '✕';
+      sw.querySelector('.ae-switch-thumb').innerHTML = prefs.reduceMotion ? ICON_CHECK : ICON_X;
     }
     var sl = panel.querySelector('[data-ae=volume]');
     sl.value = Math.round(prefs.volume * 100);
@@ -287,9 +319,7 @@
 
     function render() {
       var d = isDark(), t = palette();
-      var style = C.THEME_STYLE_SPECS[prefs.variant] ? prefs.variant : 'tonal_spot';
-      var pcol = C.buildSchemePreviewColors(prefs.seed, style, d);
-      pv.innerHTML = previewSVG(pcol.colors);
+      pv.innerHTML = previewSVG(previewColors());
       var meta = panel.querySelector('#ae-meta');
       if (meta) meta.textContent =
         (C.SCHEME_VARIANTS.filter(function (v) { return v.id === prefs.variant; })[0] || {}).name +
@@ -304,10 +334,26 @@
         var hex = (b.getAttribute('aria-label') || '').split(' ').pop();
         b.setAttribute('aria-pressed', String(hex.toLowerCase() === prefs.seed.toLowerCase()));
       });
+      document.querySelectorAll('[data-view]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.view === (prefs.previewMode || 'three')));
+      });
       syncSwitch();
     }
     panel.__render = render;
     panel.__status = status;
+  }
+
+  /* 拼盘查看态：默认三色（ColorProviderUtil getLight/DarkThreeColorPreview，c0==c1 合上半）；
+     完整四色态把浅/深两套真源 accent1 分列四象限，c2 / a3 同源于真源，
+     不是自造拆色，也不是未纳入的 getPresetColorPreview（其数据源为 stub APK）。 */
+  function previewColors() {
+    var style = C.THEME_STYLE_SPECS[prefs.variant] ? prefs.variant : 'tonal_spot';
+    var light = C.buildSchemePreviewColors(prefs.seed, style, false).colors;
+    if (prefs.previewMode !== 'four') {
+      return isDark() ? C.buildSchemePreviewColors(prefs.seed, style, true).colors : light;
+    }
+    var dark = C.buildSchemePreviewColors(prefs.seed, style, true).colors;
+    return [light[0], dark[0], light[2], light[3]];
   }
 
   function previewSVG(colors) {
