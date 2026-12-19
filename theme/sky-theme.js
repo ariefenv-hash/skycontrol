@@ -83,16 +83,40 @@
   function shellVars() {
     var p = palette(), st = document.documentElement.style;
     var map = {
+      /* ① M3 色彩角色：buildM3Theme 返回的 25 角色中，主 UI 需要的全部显性注入 */
       '--ae-surface': p.surface, '--ae-surface-low': p.surfaceLow, '--ae-surface-high': p.surfaceHigh,
       '--ae-primary': p.primary, '--ae-on-primary': p.onPrimary,
-      '--ae-tertiary': p.tertiary, '--ae-error': p.error,
+      '--ae-primary-container': p.t.primaryContainer,
+      '--ae-on-primary-container': p.t.onPrimaryContainer,
       '--ae-secondary-container': p.secondaryContainer,
+      '--ae-on-secondary-container': p.t.onSecondaryContainer,
+      '--ae-tertiary': p.tertiary, '--ae-on-tertiary': p.t.onTertiary,
+      '--ae-tertiary-container': p.t.tertiaryContainer,
+      '--ae-on-tertiary-container': p.t.onTertiaryContainer,
       '--ae-on-surface': p.onSurface, '--ae-on-surface-variant': p.onSurfaceVariant,
       '--ae-outline': p.outline, '--ae-outline-variant': p.outlineVariant,
+      '--ae-inverse-surface': p.t.inverseSurface,
+      '--ae-inverse-on-surface': p.t.inverseOnSurface,
+      '--ae-inverse-primary': p.t.inversePrimary,
+      /* buildM3Theme 无 error 角色；取 MDC AAR m3_ref_palette_error* 静态真值
+         （m3GalleryShared.tsx errorColors），属官方规范色板而非自造配色 */
+      '--ae-error': isDark() ? '#F2B8B5' : '#B3261E',
       '--ae-wave': p.wave, '--ae-wave-2': p.wave2,
+      /* ⑤ 状态层内容色：onSurface 派生；filled button 用 onPrimary 派生 */
       '--ae-state-hover': rgba(p.onSurface, 0.08),
       '--ae-state-pressed': rgba(p.onSurface, 0.10),
-      '--ae-elev': 'none'
+      '--ae-state-focus': rgba(p.onSurface, 0.10),
+      '--ae-state-dragged': rgba(p.onSurface, 0.16),
+      '--ae-state-hover-on-primary': rgba(p.onPrimary, 0.08),
+      /* scrim：M3 ScrimTokens（m3_sys_scrim = black@0.32，规范静态真值）。
+         不能用 onSurface 派生——暗色下 onSurface 变浅，遮罩会反成亮色。 */
+      '--ae-scrim': 'rgba(0,0,0,0.32)',
+      '--ae-scrim-strong': 'rgba(0,0,0,0.72)',
+      /* ElevationTokens（androidx.compose.material3.tokens.ElevationTokens） */
+      '--ae-elev': 'none',
+      '--ae-elev-1': '0 1px 2px rgba(0,0,0,0.06), 0 1px 3px 1px rgba(0,0,0,0.04)',
+      '--ae-elev-2': '0 1px 2px rgba(0,0,0,0.08), 0 2px 6px 2px rgba(0,0,0,0.05)',
+      '--ae-elev-3': '0 4px 8px 3px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.09)'
     };
     Object.keys(map).forEach(function (k) { st.setProperty(k, map[k]); });
   }

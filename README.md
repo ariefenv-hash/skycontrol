@@ -137,3 +137,28 @@ skycontrol/
   不再复用 `MaterialShapes` 的 LoadingIndicator 7 形状序列。
 - 同一份 path 同时供 `<svg>` 与 canvas `Path2D`，颜色一律由 theme palette 传入，无写死色、无渐变。
 - 四色冗余编码改用语义徽记名；手册 foot 收敛为单项说明。
+
+### 五、全局 MD3E 语言重构 · 方案 A（2026-12-19 阶段 4）
+
+口径按「六维系统语言」落地：色彩角色 / 字型刻度 / 形状 / 动效 / 状态层 / 组件语义，
+文案口吻属内容层，不纳入语言口径、本轮未动。
+
+- **① 色彩角色**：`shellVars()` 显性注入 `inverseSurface` / `inverseOnSurface` /
+  `primaryContainer` / `secondaryContainer` / `onSecondaryContainer` / `tertiary` 等角色，
+  补 scrim 两档、state 派生色与 `ElevationTokens` 三级；主 UI 的 28 处直接写死 hex 与 3 处渐变归零，
+  改走 `var(--ae-*)`（静态兜底作降级，不算写死主色）。顺带修掉 `--ae-error` 取到 `undefined`
+  的既有缺陷：改取 MDC AAR `m3_ref_palette_error*` 官方静态真值。
+- **② 字型刻度**：`:root` 定义 11 级 M3 TYPE 三元组（size / line-height / weight），
+  主 UI 全部 `font-size` / `line-height` / `font-weight` 走 `--m3-type-*`，删掉自造字距。
+- **③ 形状**：10 阶 `SHAPE` token，主 UI `border-radius` 全部走 `--m3-shape-*`；
+  档案区既有 Expressive 非对称圆角保留未回退。
+- **④ 动效**：`--m3-motion-emphasized` / `standard` / 时长 token，主 UI 过渡全走强调缓动，
+  无 `transform 0.12s` 这类无规范短过渡。
+- **⑤ 状态层**：主按钮 / 次按钮 / 图标按钮加 `::before` 状态层，hover 0.08 / active 0.10
+  用 `STATE_LAYER` 倍率；投影改走 `--ae-elev-*`。scrim 取 M3 `ScrimTokens` black@0.32，
+  不用 onSurface 派生（暗色下会反成亮遮罩）。
+- **⑥ 组件语义**：主 UI 元素补 19 处 `data-m3` 角色标注（dialog / filled-button /
+  tonal-button / icon-button / assist-chip / snackbar），类名与选择器一字未改，逻辑不回退。
+
+验收：`stage4_A/check_m3e_A.py` 75 项 ALL PASS（含主题切换 / 明暗切换后主 UI 联动、
+状态层交互实测），既有 792 项回归不回退。

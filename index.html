@@ -13,33 +13,33 @@
 <canvas id="cv"></canvas>
 
 <!-- 顶部 HUD -->
-<div id="hud" class="hidden">
-  <div class="hud-box" id="hud-score">
+<div id="hud" class="hidden" data-m3="hud">
+  <div class="hud-box" id="hud-score" data-m3="surface-container">
     <div class="hud-label">已降落</div>
     <div class="hud-value" id="score">0</div>
     <div class="hud-sub" id="best-line">最佳 0</div>
     <div class="hud-extra">
-      <span class="hud-chip" id="weather-chip">☀ 晴朗</span>
-      <span class="hud-chip" id="milestone-chip">首次交接 · 5 分</span>
+      <span class="hud-chip" id="weather-chip" data-m3="assist-chip">☀ 晴朗</span>
+      <span class="hud-chip" id="milestone-chip" data-m3="assist-chip">首次交接 · 5 分</span>
     </div>
   </div>
   <div class="hud-box" id="hud-right">
     <div id="hearts"></div>
     <div class="hud-btns">
-      <button id="btn-handbook" class="icon-btn icon-text" title="塔台手册" aria-label="塔台手册" aria-expanded="false">?</button>
-      <button id="btn-mute" class="icon-btn" title="声音开关" aria-label="声音开关"></button>
-      <button id="btn-pause" class="icon-btn" title="暂停" aria-label="暂停"></button>
+      <button id="btn-handbook" data-m3="icon-button" class="icon-btn icon-text" title="塔台手册" aria-label="塔台手册" aria-expanded="false">?</button>
+      <button id="btn-mute" data-m3="icon-button" class="icon-btn" title="声音开关" aria-label="声音开关"></button>
+      <button id="btn-pause" data-m3="icon-button" class="icon-btn" title="暂停" aria-label="暂停"></button>
     </div>
   </div>
 </div>
 
 <div id="combo" class="hidden">连降 ×2</div>
-<div id="toasts"></div>
-<div id="broadcast" class="hidden" role="status"><span id="bc-glyph"></span><span id="bc-text"></span></div>
+<div id="toasts" data-m3="snackbar-container"></div>
+<div id="broadcast" class="hidden" role="status" data-m3="snackbar"><span id="bc-glyph"></span><span id="bc-text"></span></div>
 
 <!-- 弹层 -->
 <div id="overlay">
-  <div class="panel" id="ov-menu">
+  <div class="panel" id="ov-menu" data-m3="dialog">
     <div class="game-logo">
       <img class="logo-emblem" src="assets/emblem.svg" alt="" aria-hidden="true">
       <h1>云端塔台</h1>
@@ -53,22 +53,22 @@
       <div class="how-item"><span class="how-num">5</span><span>选中航班按 <b>H / E / X</b> 盘旋、加速、撤销；<b>?</b> 打开塔台手册</span></div>
       <div class="how-item"><span class="how-num">6</span><span>留意底部<b>塔台广播</b>：进港高峰、静默窗口与优先通道会改变节奏</span></div>
     </div>
-    <button class="big-btn" id="btn-start">开始执勤</button>
+    <button data-m3="filled-button" class="big-btn" id="btn-start">开始执勤</button>
     <div class="menu-links">
-      <button class="ghost-btn" id="btn-daily">每日种子</button>
-      <button class="ghost-btn hidden" id="btn-resume-run">沿用上次种子</button>
+      <button data-m3="tonal-button" class="ghost-btn" id="btn-daily">每日种子</button>
+      <button data-m3="tonal-button" class="ghost-btn hidden" id="btn-resume-run">沿用上次种子</button>
     </div>
     <div class="best-line" id="menu-best">历史最佳：0 次降落</div>
   </div>
 
-  <div class="panel hidden" id="ov-pause">
+  <div class="panel hidden" id="ov-pause" data-m3="dialog">
     <h2>已暂停</h2>
     <p class="tip">航班正在空中盘旋等待，机长们有点着急…</p>
-    <button class="big-btn" id="btn-resume">继续指挥</button>
-    <button class="ghost-btn" id="btn-restart-1">重新开始</button>
+    <button data-m3="filled-button" class="big-btn" id="btn-resume">继续指挥</button>
+    <button data-m3="tonal-button" class="ghost-btn" id="btn-restart-1">重新开始</button>
   </div>
 
-  <div class="panel hidden" id="ov-over">
+  <div class="panel hidden" id="ov-over" data-m3="dialog">
     <h2>塔台交接</h2>
     <p class="tip">很遗憾，发生了撞机事故，指挥权移交给了下一位管制员…</p>
     <div class="result">
@@ -77,8 +77,8 @@
     </div>
     <div class="new-record hidden" id="new-record">新纪录！</div>
     <div class="report" id="report"></div>
-    <button class="big-btn" id="btn-restart-2">再度执勤</button>
-    <button class="ghost-btn" id="btn-menu">返回主菜单</button>
+    <button data-m3="filled-button" class="big-btn" id="btn-restart-2">再度执勤</button>
+    <button data-m3="tonal-button" class="ghost-btn" id="btn-menu">返回主菜单</button>
   </div>
 </div>
 
